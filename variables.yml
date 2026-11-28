@@ -5,17 +5,17 @@
 # Referenced in training.json via "answer_variable_name".
 
 flag_task2:
-  type: text
+  type: password
   length: 12
 
 flag_task3:
-  type: text
+  type: password
   length: 12
 
 flag_task4:
-  type: text
+  type: password
   length: 12
 
 flag_task5:
-  type: text
+  type: password
   length: 12

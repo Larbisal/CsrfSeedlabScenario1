@@ -16,14 +16,15 @@ The topology uses **flavor `m1.medium`** and replaced Kali with **SEED Ubuntu 20
 
 | Host | Image | Mgmt User | Flavor | IP Address | Purpose |
 |------|-------|-----------|--------|------------|---------|
-| `seed` | `seed-ubuntu2004` | `ubuntu` | `m1.medium` | `10.1.30.10` | Student workstation with desktop GUI, Firefox, and attack files |
+| `seed` | `seed` | `ubuntu` | `m1.medium` | `10.1.30.10` | Student workstation with desktop GUI, Firefox, attack files, **and all Docker containers + flag daemon** |
 | `server` | `debian-12-x86_64` | `debian` | `m1.medium` | `10.1.30.5` | Docker host hosting Elgg, Attacker site, MySQL DB, and Flag server |
 | `router` | `debian-12-x86_64` | `debian` | `standard.small` | `10.1.30.1` | Network routing and internet gateway |
 
 ### DNS & Virtual Hosts:
-- `www.seed-server.com` -> `10.1.30.5` (Elgg Social Network)
-- `www.attacker32.com` -> `10.1.30.5` (Attacker Website)
-- `www.example32.com` -> `10.1.30.5` (Defense/Cookie Test Site)
+- `www.seed-server.com` -> `10.9.0.5` (Elgg Social Network)
+- `www.attacker32.com` -> `10.9.0.105` (Attacker Website)
+- `www.example32.com` -> `10.9.0.5` (Defense/Cookie Test Site)
+- Containers run on `seed`; map to Docker container IPs (10.9.0.x), not 10.1.30.5.
 
 ---
 
@@ -48,6 +49,6 @@ To accommodate 30+ students simultaneously without sharing answers, the lab uses
 
 1. **Reconnaissance**: Students analyze legitimate HTTP requests using Firefox Web Developer Tools.
 2. **GET Exploitation**: Craft an invisible image tag `<img src="...">` triggering an automated Add-Friend action under Alice's authenticated session.
-3. **POST Exploitation**: Construct an auto-submitting hidden HTML form in JavaScript that changes Alice's bio to "Samy is my Hero".
+3. **POST Exploitation**: Construct an auto-submitting hidden HTML form in JavaScript that changes Alice's bio to the `flag_task3` value injected into `editprofile.html`.
 4. **Token Defense**: Inspect `Csrf.php`, remove the testing bypass line, and verify how `__elgg_token` and `__elgg_ts` prevent CSRF.
-5. **Cookie Defense**: Explore modern SameSite cookie policies (`Strict`, `Lax`, `None`) on `example32.com` and observe cross-origin request filtering.
+5. **Cookie Defense**: Explore modern SameSite cookie policies (`Strict`, `Lax`, `None`) on `www.example32.com` and observe cross-origin request filtering.

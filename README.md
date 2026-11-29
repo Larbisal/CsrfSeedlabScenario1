@@ -10,14 +10,15 @@ It is modeled after the official [`library-junior-hacker`](https://github.com/cy
 
 - **Topology File**: [`topology.yml`](topology.yml)
 - **Workstation Flavor**: `m1.medium`
-- **Workstation Image**: `seed-ubuntu2004` (replaces Kali with SEED Ubuntu workstation)
+- **Workstation Image**: `seed` (KYPO seed workstation; replaces Kali with SEED Ubuntu)
 - **Target Server Image**: `debian-12-x86_64` (flavor `m1.medium`)
 - **Router Image**: `debian-12-x86_64` (flavor `standard.small`)
 
 ### Virtual Hostnames Configured:
-- `www.seed-server.com` (10.1.30.5): Vulnerable Elgg social networking app
-- `www.attacker32.com` (10.1.30.5): Attacker malicious website
-- `www.example32.com` (10.1.30.5): SameSite defense test site
+- `www.seed-server.com` (10.9.0.5): Vulnerable Elgg social networking app
+- `www.attacker32.com` (10.9.0.105): Attacker malicious website
+- `www.example32.com` (10.9.0.5): SameSite defense test site
+- Containers run on `seed`; `www.*` map to Docker container IPs (10.9.0.x), not 10.1.30.5.
 
 ---
 

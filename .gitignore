@@ -1,0 +1,22 @@
+# Secrets / generated runtime artifacts (provisioning writes these at deploy time)
+.env
+.env.*
+!.env.example
+
+# Lab runtime state
+mysql_data/
+flags.json
+Labsetup/.env
+provisioning/roles/seed/files/Labsetup/.env
+provisioning/roles/server/files/Labsetup/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

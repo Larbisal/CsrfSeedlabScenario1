@@ -51,7 +51,7 @@
 
     # .env for Docker containers (elgg + attacker services)
     os.makedirs('/home/user/Labsetup', exist_ok=True)
-    with open('/home/user/Labsetup/.env', 'w') as f:
+    with open('/home/user/Labsetup/.env', 'w', encoding='utf-8') as f:
         f.write('FLAG_T2=' + t2 + '\n')
         f.write('FLAG_T3=' + t3 + '\n')
         f.write('FLAG_T4=' + t4 + '\n')
@@ -59,18 +59,27 @@
 
     # JSON for the flag daemon
     os.makedirs('/opt/flag_daemon', exist_ok=True)
-    with open('/opt/flag_daemon/flags.json', 'w') as f:
+    with open('/opt/flag_daemon/flags.json', 'w', encoding='utf-8') as f:
         json.dump({'1': t1, '2': t2, '3': t3, '4': t4, '5': t5}, f)
 
     # Inject flag_task3 into editprofile.html so Alice's bio payload IS the student's unique flag
     html_path = '/home/user/Labsetup/attacker/editprofile.html'
     if os.path.exists(html_path):
-        content = open(html_path).read()
+        content = open(html_path, encoding='utf-8').read()
         content = re.sub(r\"name='briefdescription'\s+value='[^']*'\", f\"name='briefdescription'   value='{t3}'\", content)
-        open(html_path, 'w').write(content)
+        open(html_path, 'w', encoding='utf-8').write(content)
 
     print('APG Flags written successfully: T2=' + t2)
     "
+
+# Remove any stale containers first: docker-compose v1 otherwise can fail with
+# KeyError: 'ContainerConfig' after a rebuild, and 'down' lets a re-provision
+# recreate containers cleanly.
+- name: Stop and remove any existing SEED Lab containers
+  command: docker-compose down
+  args:
+    chdir: /home/user/Labsetup
+  failed_when: false
 
 - name: Launch SEED Lab Docker containers on seed
   command: docker-compose up -d

@@ -1,5 +1,3 @@
-version: "3"
-
 services:
     elgg:
         build: ./image_www

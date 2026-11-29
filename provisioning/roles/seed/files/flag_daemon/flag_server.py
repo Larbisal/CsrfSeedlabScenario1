@@ -20,7 +20,7 @@ MYSQL_CONTAINER = "mysql-10.9.0.6"
 ELGG_CONTAINER  = "elgg-10.9.0.5"
 MYSQL_USER      = "seed"
 MYSQL_PASS      = "dees"
-MYSQL_DB        = "elgg"
+MYSQL_DB        = "elgg_seed"
 
 
 def load_flags():
@@ -47,9 +47,9 @@ def mysql_count(query):
     )
     out, rc = run(cmd)
     try:
-        return int(out)
+        return int(out), ""
     except ValueError:
-        return -1
+        return -1, out
 
 
 # ── Per-task verifiers ────────────────────────────────────────────────────────
@@ -67,11 +67,11 @@ def check_task2(flags):
     Verify Alice actually added Samy as a friend via CSRF.
     Only a real browser-triggered request creates this DB row.
     """
-    count = mysql_count(
+    count, err = mysql_count(
         "SELECT COUNT(*) FROM elgg_entity_relationships WHERE relationship='friend';"
     )
     if count < 0:
-        return False, "ERROR: Cannot reach MySQL. Are Docker containers running? (cd ~/Labsetup && docker-compose up -d)"
+        return False, f"ERROR: Cannot reach MySQL (details: {err}). Are Docker containers running? (cd ~/Labsetup && docker-compose up -d)"
     if count == 0:
         return False, "NOT DONE: No friend relationship in DB yet. Run your GET CSRF attack first (Alice must visit your page)."
     return True, flags.get("2", "FLAG_T2_MISSING")
@@ -86,11 +86,11 @@ def check_task3(flags):
     if not flag_t3:
         return False, "ERROR: flags.json missing T3 — re-run provisioning."
     # Check the bio contains the flag string
-    count = mysql_count(
+    count, err = mysql_count(
         f"SELECT COUNT(*) FROM elgg_metastrings WHERE string LIKE '%{flag_t3}%';"
     )
     if count < 0:
-        return False, "ERROR: Cannot reach MySQL. Are Docker containers running?"
+        return False, f"ERROR: Cannot reach MySQL (details: {err}). Are Docker containers running?"
     if count == 0:
         return False, "NOT DONE: Flag string not found in Alice's bio. Run your POST CSRF attack first."
     return True, flag_t3

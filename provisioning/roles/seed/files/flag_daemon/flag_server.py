@@ -112,7 +112,8 @@ def check_task4(flags):
     )
     # 1) Container must be running (docker inspect; do NOT infer from docker exec rc).
     insp_out, insp_err, rc_insp = run(
-        f"docker inspect -f '{{{{.State.Running}}}}' {ELGG_CONTAINER}"
+        # double-quote the template so it works under sh and cmd.exe alike
+        f'docker inspect -f "{{{{.State.Running}}}}" {ELGG_CONTAINER}'
     )
     if rc_insp != 0 or insp_out.strip().lower() != "true":
         return False, (
@@ -125,7 +126,8 @@ def check_task4(flags):
         return False, f"ERROR: Could not find {csrf_php} inside {ELGG_CONTAINER}."
     # 3) Now grep rc=1 reliably means 'string not found' => defense active.
     _, _, rc_grep = run(
-        f"docker exec {ELGG_CONTAINER} grep -q 'return; // Added for SEED Labs' {csrf_php}"
+        # -qF fixed-string match; double-quote pattern (has spaces + ';') for sh/cmd portability
+        f'docker exec {ELGG_CONTAINER} grep -qF "return; // Added for SEED Labs" {csrf_php}'
     )
     if rc_grep == 0:
         return False, (

@@ -85,9 +85,10 @@ def check_task3(flags):
     flag_t3 = flags.get("3", "")
     if not flag_t3:
         return False, "ERROR: flags.json missing T3 — re-run provisioning."
-    # Check the bio contains the flag string
+    # Check Alice's briefdescription (bio) contains the flag string
+    # elgg stores profile fields in elgg_metadata (name='briefdescription', value=<flag>)
     count, err = mysql_count(
-        f"SELECT COUNT(*) FROM elgg_metastrings WHERE string LIKE '%{flag_t3}%';"
+        f"SELECT COUNT(*) FROM elgg_metadata WHERE name='briefdescription' AND value LIKE '%{flag_t3}%';"
     )
     if count < 0:
         return False, f"ERROR: Cannot reach MySQL (details: {err}). Are Docker containers running?"

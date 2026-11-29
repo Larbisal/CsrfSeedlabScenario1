@@ -36,7 +36,7 @@ def run(cmd):
     result = subprocess.run(
         cmd, shell=True, capture_output=True, text=True, timeout=10
     )
-    return result.stdout.strip(), result.returncode
+    return result.stdout.strip(), result.stderr.strip(), result.returncode
 
 
 def mysql_count(query):
@@ -45,11 +45,12 @@ def mysql_count(query):
         f'mysql -u{MYSQL_USER} -p{MYSQL_PASS} {MYSQL_DB} '
         f'-sNe "{query}"'
     )
-    out, rc = run(cmd)
+    out, err, rc = run(cmd)
     try:
         return int(out), ""
     except ValueError:
-        return -1, out
+        # Surface stderr (e.g. MySQL error messages) rather than losing it.
+        return -1, err or out
 
 
 # ── Per-task verifiers ────────────────────────────────────────────────────────
@@ -68,7 +69,9 @@ def check_task2(flags):
     Only a real browser-triggered request creates this DB row.
     """
     count, err = mysql_count(
-        "SELECT COUNT(*) FROM elgg_entity_relationships WHERE relationship='friend';"
+        # Scope to the actual attack: Alice (guid 56) added Samy (guid 59).
+        # (Seeded DB has no 'friend' rows, but don't accept unrelated friendships.)
+        "SELECT COUNT(*) FROM elgg_entity_relationships WHERE relationship='friend' AND guid_one=56 AND guid_two=59;"
     )
     if count < 0:
         return False, f"ERROR: Cannot reach MySQL (details: {err}). Are Docker containers running? (cd ~/Labsetup && docker-compose up -d)"
@@ -88,7 +91,7 @@ def check_task3(flags):
     # Check Alice's briefdescription (bio) contains the flag string
     # elgg stores profile fields in elgg_metadata (name='briefdescription', value=<flag>)
     count, err = mysql_count(
-        f"SELECT COUNT(*) FROM elgg_metadata WHERE name='briefdescription' AND value LIKE '%{flag_t3}%';"
+        f"SELECT COUNT(*) FROM elgg_metadata WHERE name='briefdescription' AND entity_guid=56 AND value LIKE '%{flag_t3}%';"
     )
     if count < 0:
         return False, f"ERROR: Cannot reach MySQL (details: {err}). Are Docker containers running?"
@@ -100,25 +103,43 @@ def check_task3(flags):
 def check_task4(flags):
     """
     Verify student removed the bypass line from Csrf.php (defense active).
-    Then verify the attack is actually blocked by re-running it.
+    A 'not found' grep result is only trustworthy if the container is up
+    and the file exists; `docker exec` itself also exits non-zero (rc=1)
+    when the container is missing/not running, so check those first.
     """
     csrf_php = (
         "/var/www/elgg/vendor/elgg/elgg/engine/classes/Elgg/Security/Csrf.php"
     )
-    cmd = f"docker exec {ELGG_CONTAINER} grep -q 'return; // Added for SEED Labs' {csrf_php}"
-    _, rc = run(cmd)
-    if rc == 0:
+    # 1) Container must be running (docker inspect; do NOT infer from docker exec rc).
+    insp_out, insp_err, rc_insp = run(
+        f"docker inspect -f '{{{{.State.Running}}}}' {ELGG_CONTAINER}"
+    )
+    if rc_insp != 0 or insp_out.strip().lower() != "true":
+        return False, (
+            f"ERROR: elgg container '{ELGG_CONTAINER}' is not running. "
+            f"(cd ~/Labsetup && docker-compose up -d) {insp_err}".strip()
+        )
+    # 2) File must exist inside the container.
+    _, _, rc_file = run(f"docker exec {ELGG_CONTAINER} test -f {csrf_php}")
+    if rc_file != 0:
+        return False, f"ERROR: Could not find {csrf_php} inside {ELGG_CONTAINER}."
+    # 3) Now grep rc=1 reliably means 'string not found' => defense active.
+    _, _, rc_grep = run(
+        f"docker exec {ELGG_CONTAINER} grep -q 'return; // Added for SEED Labs' {csrf_php}"
+    )
+    if rc_grep == 0:
         return False, (
             "NOT DONE: Bypass line still present in Csrf.php.\n"
-            "Remove 'return; // Added for SEED Labs' then run:\n"
-            "  cd ~/Labsetup && docker-compose build elgg && docker-compose up -d"
+            "Remove 'return; // Added for SEED Labs' from "
+            "~/Labsetup/image_www/elgg/Csrf.php then run:\n"
+            "  cd ~/Labsetup && docker-compose down && docker-compose build elgg && docker-compose up -d"
         )
-    if rc == 1:
+    if rc_grep == 1:
         return True, (
             flags.get("4", "FLAG_T4_MISSING") + "\n"
             "NOTE: The flag also appears on the Elgg error page when you re-run the attack."
         )
-    return False, f"ERROR: Could not inspect Csrf.php (rc={rc}). Is the elgg container running?"
+    return False, f"ERROR: Could not inspect Csrf.php (rc={rc_grep}). Is the elgg container running?"
 
 
 def check_task5(flags):
@@ -129,7 +150,7 @@ def check_task5(flags):
     return True, (
         flags.get("5", "FLAG_T5_MISSING") + "\n"
         "NOTE: This flag also appears directly on:\n"
-        "  http://www.seed-server.com/defense/showcookies.php\n"
+        "  http://www.example32.com/showcookies.php\n"
         "when you submit a cross-site POST from attacker32.com."
     )
 
